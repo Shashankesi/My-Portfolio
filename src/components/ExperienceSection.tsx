@@ -1,6 +1,7 @@
 import { motion, useInView, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { useRef, useState } from "react";
 import { Briefcase, Users, Calendar, MapPin, ChevronRight, Award, Target, Zap } from "lucide-react";
+import { FloatingCube3D, OrbitalAtom3D, ScrollParallax3D, Tilt3DCard } from "./Cosmic3D";
 
 interface Experience {
   icon: React.ElementType;
@@ -131,48 +132,32 @@ const ExperienceCard = ({
       ref={ref}
       initial={{ opacity: 0, y: 40 }}
       animate={isInView ? { opacity: 1, y: 0 } : {}}
-      transition={{ duration: 0.6, delay: index * 0.15 }}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
+      transition={{ duration: 0.6, delay: index * 0.12, ease: [0.22, 1, 0.36, 1] }}
       className="group"
-      style={{ perspective: 1000 }}
     >
-      <motion.div
-        style={{ rotateX, rotateY }}
-        transition={{ duration: 0.2 }}
-        className={`relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br ${experience.gradient} 
-        backdrop-blur-xl transition-all duration-500 hover:border-cosmic-cyan/50 hover:shadow-2xl hover:shadow-cosmic-cyan/50
-        cursor-pointer group shadow-lg`}
-      >
-        {/* Multiple Animated Background Orbs */}
-        <motion.div
-          className={`absolute -top-40 -right-40 w-80 h-80 bg-gradient-to-br ${experience.accentColor} 
-          opacity-10 rounded-full blur-3xl`}
-          animate={{ y: [0, 40, 0], x: [0, 40, 0], scale: [1, 1.2, 1] }}
-          transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
-        />
-        <motion.div
-          className={`absolute -bottom-40 -left-40 w-96 h-96 bg-gradient-to-tl ${experience.accentColor} 
-          opacity-5 rounded-full blur-3xl`}
-          animate={{ y: [0, -40, 0], x: [0, -40, 0], scale: [0.8, 1.1, 0.8] }}
-          transition={{ duration: 12, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-        />
+      <Tilt3DCard maxTilt={5} glareOpacity={0.12} className="rounded-3xl">
+        <div
+          className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#070512]/90 backdrop-blur-xl transition-smooth group-hover:border-cosmic-cyan/45 group-hover:shadow-[0_24px_60px_-15px_rgba(34,211,238,0.22)] cursor-pointer shadow-lg"
+        >
+          {/* Top accent line */}
+          <div className={`h-[2.5px] w-full bg-gradient-to-r ${experience.accentColor} opacity-85`} />
 
-        {/* Advanced Glassmorphism Layer */}
-        <motion.div
-          className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-          style={{
-            background: `linear-gradient(135deg, transparent 20%, hsl(var(--primary) / 0.15) 50%, transparent 80%)`,
-          }}
-        />
+          {/* Subtle internal radial glow */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 -right-24 w-64 h-64 rounded-full opacity-25 group-hover:opacity-45 transition-opacity duration-500"
+            style={{
+              background: "radial-gradient(circle, hsl(190 95% 50% / 0.2), transparent 70%)",
+            }}
+          />
 
-        {/* Animated Border Glow */}
-        <motion.div
-          className={`absolute inset-0 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500`}
-          style={{
-            boxShadow: `inset 0 0 30px rgba(0, 255, 200, 0.1)`,
-          }}
-        />
+          {/* Animated Border Glow */}
+          <div
+            className="pointer-events-none absolute inset-0 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+            style={{
+              boxShadow: "inset 0 0 30px rgba(0, 255, 200, 0.08)",
+            }}
+          />
 
         {/* Content */}
         <div className="relative z-10 p-8 md:p-10">
@@ -394,14 +379,16 @@ const ExperienceCard = ({
           )}
         </div>
 
-        {/* Corner Accent with Animation */}
-        <motion.div
-          className={`absolute top-0 right-0 w-40 h-40 bg-gradient-to-bl ${experience.accentColor} 
-          opacity-5 blur-3xl group-hover:opacity-15 transition-opacity duration-500`}
-          animate={{ scale: [1, 1.1, 1], rotate: [0, 10, 0] }}
-          transition={{ duration: 8, repeat: Infinity }}
+        {/* Corner Accent */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 left-0 w-40 h-40 opacity-15 group-hover:opacity-30 transition-opacity duration-500"
+          style={{
+            background: "radial-gradient(circle at bottom left, hsl(270 91% 65% / 0.28), transparent 70%)",
+          }}
         />
-      </motion.div>
+        </div>
+      </Tilt3DCard>
     </motion.div>
   );
 };
@@ -440,32 +427,40 @@ export default function ExperienceSection() {
       className="relative py-32 md:py-40 overflow-hidden"
       ref={ref}
     >
-      {/* Enhanced Animated Background Orbs */}
+      {/* Smooth GPU-composited radial glow orbs */}
       <motion.div 
-        className="absolute -top-32 -left-32 w-[800px] h-[800px] bg-gradient-to-br from-cosmic-cyan/30 to-cosmic-magenta/20 rounded-full blur-[200px]"
+        className="pointer-events-none absolute -top-32 -left-32 w-[780px] h-[780px] rounded-full will-change-transform transform-gpu"
+        style={{
+          background: "radial-gradient(circle, hsl(190 95% 50% / 0.16) 0%, hsl(270 91% 60% / 0.08) 40%, transparent 70%)",
+        }}
         animate={{ 
-          y: [0, 100, 0], 
-          x: [0, 50, 0],
-          scale: [1, 1.1, 1]
+          y: [0, 60, 0], 
+          x: [0, 30, 0],
+          scale: [1, 1.08, 1]
         }}
         transition={{ duration: 20, repeat: Infinity, ease: "easeInOut" }}
       />
       <motion.div 
-        className="absolute -bottom-32 -right-32 w-[800px] h-[800px] bg-gradient-to-tl from-primary/30 to-cosmic-cyan/20 rounded-full blur-[200px]"
+        className="pointer-events-none absolute -bottom-32 -right-32 w-[780px] h-[780px] rounded-full will-change-transform transform-gpu"
+        style={{
+          background: "radial-gradient(circle, hsl(270 91% 65% / 0.16) 0%, hsl(190 95% 50% / 0.08) 40%, transparent 70%)",
+        }}
         animate={{ 
-          y: [0, -100, 0], 
-          x: [0, -50, 0],
-          scale: [1, 1.1, 1]
+          y: [0, -60, 0], 
+          x: [0, -30, 0],
+          scale: [1, 1.08, 1]
         }}
         transition={{ duration: 25, repeat: Infinity, ease: "easeInOut", delay: 2 }}
       />
       <motion.div 
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-to-br from-purple-500/20 to-pink-500/20 rounded-full blur-[200px]"
-        animate={{ 
-          rotate: [0, 360],
-          scale: [0.8, 1.2, 0.8]
+        className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full will-change-transform transform-gpu"
+        style={{
+          background: "radial-gradient(circle, hsl(270 91% 65% / 0.1) 0%, transparent 65%)",
         }}
-        transition={{ duration: 30, repeat: Infinity, ease: "linear" }}
+        animate={{ 
+          scale: [0.9, 1.12, 0.9]
+        }}
+        transition={{ duration: 24, repeat: Infinity, ease: "easeInOut" }}
       />
 
       {/* Floating Particle Effects */}
@@ -491,6 +486,13 @@ export default function ExperienceSection() {
         }}
         transition={{ duration: 6, repeat: Infinity, delay: 2 }}
       />
+
+      <ScrollParallax3D offset={36} className="hidden lg:block absolute top-28 right-14">
+        <FloatingCube3D size={56} duration={23} color="purple" className="opacity-75" />
+      </ScrollParallax3D>
+      <ScrollParallax3D offset={-28} className="hidden lg:block absolute bottom-28 left-12">
+        <OrbitalAtom3D size={88} duration={15} className="opacity-70" />
+      </ScrollParallax3D>
 
       <div className="container mx-auto px-4 md:px-6 relative z-10">
         {/* Enhanced Header Section */}

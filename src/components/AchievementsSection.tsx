@@ -1,24 +1,40 @@
-import { motion, useInView, useMotionValue, useSpring, useTransform } from "framer-motion";
-import { useRef, useState } from "react";
-import { Trophy, Zap, Gamepad2, Star, Target, Users, Award, Flame, ExternalLink, ChevronDown, Sparkles } from "lucide-react";
+import { AnimatePresence, motion, useInView } from "framer-motion";
+import { useMemo, useRef, useState } from "react";
+import {
+  Trophy,
+  Zap,
+  Gamepad2,
+  Star,
+  Flame,
+  ExternalLink,
+  ChevronDown,
+  Sparkles,
+} from "lucide-react";
+import {
+  FloatingCube3D,
+  OrbitalAtom3D,
+  ScrollParallax3D,
+  Tilt3DCard,
+} from "./Cosmic3D";
 
 interface Achievement {
   icon: React.ElementType;
   category: string;
+  filterKey: string;
   title: string;
   description: string;
   details: string[];
   accentColor: string;
-  bgGradient: string;
+  impact?: string;
   link?: { url: string; label: string };
   stats?: { label: string; value: string | number }[];
-  impact?: string;
 }
 
 const achievements: Achievement[] = [
   {
     icon: Trophy,
     category: "Hackathons & Innovation",
+    filterKey: "Hackathons",
     title: "Techathon 4.0 & Innovation",
     description: "Selected for innovative problem-solving and technical contribution",
     details: [
@@ -27,8 +43,7 @@ const achievements: Achievement[] = [
       "Winner/Top Performer under Civic Green Net - sustainability-focused tech solutions",
       "Contributed to Bhasha Bandhu - multilingual & inclusive technology platforms",
     ],
-    accentColor: "from-amber-500 to-orange-500",
-    bgGradient: "from-amber-500/10 via-orange-500/10 to-red-500/10",
+    accentColor: "from-amber-400 to-orange-500",
     impact: "Developed 3+ innovative solutions for real-world problems",
     stats: [
       { label: "Hackathons", value: "4+" },
@@ -38,6 +53,7 @@ const achievements: Achievement[] = [
   {
     icon: Zap,
     category: "Competitive Programming",
+    filterKey: "Coding",
     title: "DSA & Problem Solving",
     description: "Mastering data structures and algorithms through consistent practice",
     details: [
@@ -46,8 +62,7 @@ const achievements: Achievement[] = [
       "Improved coding efficiency and algorithmic approach",
       "Competed in multiple coding contests and challenges",
     ],
-    accentColor: "from-cyan-500 to-blue-500",
-    bgGradient: "from-cyan-500/10 via-blue-500/10 to-indigo-500/10",
+    accentColor: "from-cosmic-cyan to-blue-500",
     link: { url: "https://leetcode.com/u/shashankesi/", label: "View LeetCode Profile" },
     impact: "Mastered advanced DSA concepts and optimization techniques",
     stats: [
@@ -58,6 +73,7 @@ const achievements: Achievement[] = [
   {
     icon: Gamepad2,
     category: "Esports & Competitive Gaming",
+    filterKey: "Esports",
     title: "Gaming & Tournaments",
     description: "Participated actively in esports with impressive competitive results",
     details: [
@@ -67,7 +83,6 @@ const achievements: Achievement[] = [
       "Performed under pressure in high-stakes competitive environments",
     ],
     accentColor: "from-purple-500 to-pink-500",
-    bgGradient: "from-purple-500/10 via-pink-500/10 to-rose-500/10",
     impact: "Built elite esports team with strong competitive record",
     stats: [
       { label: "LAN Finals", value: "5x" },
@@ -77,6 +92,7 @@ const achievements: Achievement[] = [
   {
     icon: Star,
     category: "Additional Highlights",
+    filterKey: "Excellence",
     title: "Holistic Excellence",
     description: "Balancing academics, development, and competitive activities",
     details: [
@@ -85,8 +101,7 @@ const achievements: Achievement[] = [
       "Proven team player in technical and competitive environments",
       "Strong leadership and collaboration skills demonstrated across domains",
     ],
-    accentColor: "from-emerald-500 to-teal-500",
-    bgGradient: "from-emerald-500/10 via-teal-500/10 to-cyan-500/10",
+    accentColor: "from-emerald-400 to-teal-500",
     impact: "Demonstrated versatility and excellence across multiple domains",
     stats: [
       { label: "Domains", value: "4+" },
@@ -98,481 +113,395 @@ const achievements: Achievement[] = [
 const AchievementCard = ({
   achievement,
   index,
+  isExpanded,
+  onToggle,
+  isInView,
 }: {
   achievement: Achievement;
   index: number;
+  isExpanded: boolean;
+  onToggle: () => void;
+  isInView: boolean;
 }) => {
-  const ref = useRef<HTMLDivElement>(null);
-  const isInView = useInView(ref, { once: true, margin: "-50px" });
-  const [isExpanded, setIsExpanded] = useState(false);
-
-  // 3D Mouse tracking
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const mouseXSpring = useSpring(x, { stiffness: 300, damping: 30 });
-  const mouseYSpring = useSpring(y, { stiffness: 300, damping: 30 });
-  const rotateX = useTransform(mouseYSpring, [-0.5, 0.5], ["3deg", "-3deg"]);
-  const rotateY = useTransform(mouseXSpring, [-0.5, 0.5], ["-3deg", "3deg"]);
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!ref.current) return;
-    const rect = ref.current.getBoundingClientRect();
-    const width = rect.width;
-    const height = rect.height;
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
-    const xPct = mouseX / width - 0.5;
-    const yPct = mouseY / height - 0.5;
-    x.set(xPct);
-    y.set(yPct);
-  };
-
-  const handleMouseLeave = () => {
-    x.set(0);
-    y.set(0);
-  };
-
   return (
     <motion.div
-      ref={ref}
-      initial={{ opacity: 0, y: 40 }}
-      animate={isInView ? { opacity: 1, y: 0 } : {}}
-      transition={{ duration: 0.6, delay: index * 0.15 }}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
+      layout
+      initial={{ opacity: 0, y: 36 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.95 }}
+      transition={{ duration: 0.5, delay: index * 0.08, ease: [0.22, 1, 0.36, 1] }}
       className="group h-full"
-      style={{ perspective: 1000 }}
     >
-      <motion.div
-        style={{ rotateX, rotateY }}
-        transition={{ duration: 0.2 }}
-        className={`relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br ${achievement.bgGradient}
-        backdrop-blur-xl transition-all duration-500 hover:border-white/30 hover:shadow-2xl hover:shadow-cosmic-cyan/20
-        cursor-pointer h-full group`}
-      >
-        {/* Animated background orbs */}
-        <motion.div
-          className={`absolute -top-40 -right-40 w-80 h-80 bg-gradient-to-br ${achievement.accentColor} 
-          opacity-5 rounded-full blur-3xl`}
-          animate={{ y: [0, 40, 0], x: [0, 40, 0] }}
-          transition={{ duration: 12, repeat: Infinity }}
-        />
+      <Tilt3DCard maxTilt={6} glareOpacity={0.13} className="rounded-3xl">
+        <div
+          onClick={onToggle}
+          className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#070512]/90 backdrop-blur-xl transition-smooth group-hover:border-cosmic-cyan/40 group-hover:shadow-[0_24px_60px_-15px_rgba(34,211,238,0.22)] cursor-pointer h-full flex flex-col"
+        >
+          {/* Top gradient accent bar */}
+          <div className={`h-[2.5px] w-full bg-gradient-to-r ${achievement.accentColor} opacity-85`} />
 
-        {/* Glassmorphism shine effect */}
-        <motion.div
-          className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-          style={{
-            background: `linear-gradient(135deg, transparent 30%, hsl(var(--primary) / 0.1) 50%, transparent 70%)`,
-          }}
-        />
-
-        {/* Content */}
-        <div className="relative z-10 p-8 md:p-10 h-full flex flex-col">
-          {/* Header with Icon */}
-          <div className="flex items-start justify-between gap-4 mb-6">
-            <div className="flex items-start gap-4 flex-1">
-              {/* Animated Icon */}
-              <motion.div
-                className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${achievement.accentColor}
-                flex items-center justify-center flex-shrink-0 text-white shadow-lg border border-white/20`}
-                whileHover={{ scale: 1.15, rotate: 10 }}
-                animate={{ y: [0, -8, 0] }}
-                transition={{ duration: 4, repeat: Infinity }}
-              >
-                <achievement.icon className="w-7 h-7" />
-              </motion.div>
-
-              {/* Category and Title */}
-              <div className="flex-1 pt-1 min-w-0">
-                <p className={`text-xs font-bold uppercase tracking-wider mb-2 bg-gradient-to-r 
-                  ${achievement.accentColor} bg-clip-text text-transparent`}>
-                  {achievement.category}
-                </p>
-                <motion.h3 
-                  className="text-2xl md:text-3xl font-display font-bold group-hover:text-cosmic-cyan transition-colors leading-tight"
-                  whileHover={{ x: 5 }}
-                >
-                  {achievement.title}
-                </motion.h3>
-              </div>
-            </div>
-
-            {/* Expand Button */}
-            <motion.button
-              onClick={() => setIsExpanded(!isExpanded)}
-              className={`w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-all border border-white/20 flex-shrink-0`}
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.95 }}
-            >
-              <ChevronDown className={`w-5 h-5 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`} />
-            </motion.button>
-          </div>
-
-          {/* Description */}
-          <motion.p 
-            className="text-muted-foreground text-sm md:text-base mb-6 leading-relaxed"
-            initial={{ opacity: 0 }}
-            animate={isInView ? { opacity: 1 } : {}}
-            transition={{ delay: 0.2 }}
-          >
-            {achievement.description}
-          </motion.p>
-
-          {/* Stats Display */}
-          {achievement.stats && achievement.stats.length > 0 && (
-            <motion.div
-              className="grid grid-cols-2 gap-4 mb-6 p-4 rounded-xl bg-white/5 border border-white/10"
-              initial={{ opacity: 0 }}
-              animate={isInView ? { opacity: 1 } : {}}
-              transition={{ delay: 0.3 }}
-            >
-              {achievement.stats.map((stat, idx) => (
-                <motion.div
-                  key={stat.label}
-                  className="text-center"
-                  whileHover={{ scale: 1.05 }}
-                >
-                  <div className={`text-2xl font-bold bg-gradient-to-r ${achievement.accentColor} bg-clip-text text-transparent`}>
-                    {stat.value}
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1">{stat.label}</p>
-                </motion.div>
-              ))}
-            </motion.div>
-          )}
-
-          {/* Impact Badge */}
-          {achievement.impact && (
-            <motion.div
-              className="mb-6 p-4 rounded-xl bg-white/5 border border-white/10 flex items-start gap-3 group/impact"
-              whileHover={{ backgroundColor: "rgba(255,255,255,0.08)" }}
-            >
-              <Sparkles className="w-5 h-5 text-cosmic-cyan flex-shrink-0 mt-0.5" />
-              <div>
-                <p className="text-xs font-semibold text-cosmic-cyan mb-1">Impact</p>
-                <p className="text-sm text-foreground/80">{achievement.impact}</p>
-              </div>
-            </motion.div>
-          )}
-
-          {/* Expandable Details */}
-          <motion.div
-            animate={{ height: isExpanded ? "auto" : 0 }}
-            initial={false}
-            transition={{ duration: 0.3 }}
-            className="overflow-hidden"
-          >
-            <div className="space-y-3 mb-6 pt-4 border-t border-white/10">
-              {achievement.details.map((detail, detailIndex) => (
-                <motion.div
-                  key={detailIndex}
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={isExpanded ? { opacity: 1, x: 0 } : { opacity: 0, x: -10 }}
-                  transition={{ delay: detailIndex * 0.05 }}
-                  className="flex items-start gap-3"
-                >
-                  <motion.div
-                    className={`w-2 h-2 rounded-full mt-2 flex-shrink-0 bg-gradient-to-r ${achievement.accentColor}`}
-                    animate={{ scale: [1, 1.3, 1] }}
-                    transition={{
-                      duration: 2,
-                      repeat: Infinity,
-                      delay: detailIndex * 0.3,
-                    }}
-                  />
-                  <span className="text-sm text-foreground/80 leading-relaxed">
-                    {detail}
-                  </span>
-                </motion.div>
-              ))}
-            </div>
-          </motion.div>
-
-          {/* Spacer to push button to bottom */}
-          <div className="flex-1" />
-
-          {/* Link Button */}
-          {achievement.link && (
-            <motion.a
-              href={achievement.link.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              initial={{ opacity: 0, y: 10 }}
-              animate={isInView ? { opacity: 1, y: 0 } : {}}
-              transition={{ delay: 0.4 }}
-              className={`flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-bold
-              bg-gradient-to-r ${achievement.accentColor} text-white hover:shadow-lg
-              transition-all duration-300 group/link shadow-lg`}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.98 }}
-            >
-              {achievement.link.label}
-              <ExternalLink className="w-4 h-4 group-hover/link:translate-x-1 group-hover/link:-translate-y-1 transition-transform" />
-            </motion.a>
-          )}
-
-          {/* Corner accent */}
+          {/* Subtle internal radial glow */}
           <div
-            className={`absolute top-0 right-0 w-48 h-48 bg-gradient-to-bl ${achievement.accentColor}
-            opacity-5 blur-3xl -z-0 group-hover:opacity-10 transition-opacity duration-500`}
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 -right-24 w-64 h-64 rounded-full opacity-25 group-hover:opacity-45 transition-opacity duration-500"
+            style={{
+              background: "radial-gradient(circle, hsl(190 95% 50% / 0.22), transparent 70%)",
+            }}
           />
+
+          <div className="relative z-10 p-7 md:p-9 h-full flex flex-col">
+            {/* Header with Icon */}
+            <div className="flex items-start justify-between gap-4 mb-5">
+              <div className="flex items-start gap-4 flex-1 min-w-0">
+                <motion.div
+                  className={`w-14 h-14 md:w-16 md:h-16 rounded-2xl bg-gradient-to-br ${achievement.accentColor} flex items-center justify-center flex-shrink-0 text-white shadow-lg border border-white/25`}
+                  style={{ transform: "translateZ(20px)" }}
+                  whileHover={{ scale: 1.1, rotate: 8 }}
+                >
+                  <achievement.icon className="w-7 h-7" />
+                </motion.div>
+
+                <div className="flex-1 pt-0.5 min-w-0">
+                  <p
+                    className={`text-xs font-bold uppercase tracking-wider mb-1.5 bg-gradient-to-r ${achievement.accentColor} bg-clip-text text-transparent`}
+                  >
+                    {achievement.category}
+                  </p>
+                  <h3 className="text-xl md:text-2xl font-display font-bold text-white group-hover:text-cosmic-cyan transition-colors leading-tight">
+                    {achievement.title}
+                  </h3>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                aria-label={isExpanded ? "Collapse details" : "Expand details"}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggle();
+                }}
+                className="w-9 h-9 rounded-full bg-white/[0.06] hover:bg-cosmic-cyan/20 flex items-center justify-center transition-colors border border-white/15 flex-shrink-0"
+              >
+                <ChevronDown
+                  className={`w-4 h-4 text-white/80 transition-transform duration-300 ${
+                    isExpanded ? "rotate-180 text-cosmic-cyan" : ""
+                  }`}
+                />
+              </button>
+            </div>
+
+            {/* Description */}
+            <p className="text-muted-foreground text-sm md:text-base mb-5 leading-relaxed">
+              {achievement.description}
+            </p>
+
+            {/* Stats Display */}
+            {achievement.stats && achievement.stats.length > 0 && (
+              <div className="grid grid-cols-2 gap-3 mb-5 p-3.5 rounded-2xl bg-white/[0.03] border border-white/10">
+                {achievement.stats.map((stat) => (
+                  <div key={stat.label} className="text-center">
+                    <div
+                      className={`text-2xl font-display font-black bg-gradient-to-r ${achievement.accentColor} bg-clip-text text-transparent`}
+                    >
+                      {stat.value}
+                    </div>
+                    <p className="text-[11px] uppercase tracking-wider text-muted-foreground mt-0.5">
+                      {stat.label}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Impact Badge */}
+            {achievement.impact && (
+              <div className="mb-5 p-3.5 rounded-xl bg-white/[0.03] border border-white/10 flex items-start gap-3">
+                <Sparkles className="w-4 h-4 text-cosmic-cyan flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-cosmic-cyan mb-0.5">
+                    Impact
+                  </p>
+                  <p className="text-xs md:text-sm text-white/80">{achievement.impact}</p>
+                </div>
+              </div>
+            )}
+
+            {/* Expandable Details */}
+            <AnimatePresence initial={false}>
+              {isExpanded && (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                  className="overflow-hidden"
+                >
+                  <div className="space-y-2.5 mb-5 pt-4 border-t border-white/10">
+                    {achievement.details.map((detail, detailIndex) => (
+                      <div key={detailIndex} className="flex items-start gap-2.5">
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full mt-2 flex-shrink-0 bg-gradient-to-r ${achievement.accentColor}`}
+                        />
+                        <span className="text-sm text-white/80 leading-relaxed">{detail}</span>
+                      </div>
+                    ))}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <div className="flex-1" />
+
+            {/* Action / Link */}
+            <div className="flex items-center justify-between gap-3 pt-2">
+              <span className="text-xs font-semibold text-cosmic-cyan/90">
+                {isExpanded ? "Click to collapse" : "Click to inspect details"}
+              </span>
+
+              {achievement.link && (
+                <a
+                  href={achievement.link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r ${achievement.accentColor} text-white hover:shadow-lg transition-all duration-300`}
+                >
+                  <span>{achievement.link.label}</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
+            </div>
+          </div>
         </div>
-      </motion.div>
+      </Tilt3DCard>
     </motion.div>
   );
 };
 
 export default function AchievementsSection() {
   const containerRef = useRef<HTMLDivElement>(null);
-  const headingRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(containerRef, { once: true, margin: "-100px" });
+  const [selectedFilter, setSelectedFilter] = useState<string>("All");
+  const [expandedTitles, setExpandedTitles] = useState<string[]>([
+    "Techathon 4.0 & Innovation",
+  ]);
 
-  // Enhanced stats
+  const filters = ["All", "Hackathons", "Coding", "Esports", "Excellence"];
+
+  const filteredAchievements = useMemo(
+    () =>
+      selectedFilter === "All"
+        ? achievements
+        : achievements.filter((a) => a.filterKey === selectedFilter),
+    [selectedFilter]
+  );
+
+  const toggleCard = (title: string) => {
+    setExpandedTitles((prev) =>
+      prev.includes(title) ? prev.filter((t) => t !== title) : [...prev, title]
+    );
+  };
+
+  const allExpanded = expandedTitles.length === achievements.length;
+
   const stats = [
-    {
-      icon: Trophy,
-      label: "Hackathons",
-      value: "4+",
-      color: "from-amber-500 to-orange-500",
-    },
-    {
-      icon: Zap,
-      label: "DSA Mastery",
-      value: "200+",
-      color: "from-cyan-500 to-blue-500",
-    },
-    {
-      icon: Gamepad2,
-      label: "LAN Qualifications",
-      value: "5x",
-      color: "from-purple-500 to-pink-500",
-    },
-    {
-      icon: Flame,
-      label: "Excellence Score",
-      value: "100%",
-      color: "from-red-500 to-rose-500",
-    },
+    { icon: Trophy, label: "Hackathons", value: "4+", color: "from-amber-400 to-orange-500" },
+    { icon: Zap, label: "DSA Mastery", value: "200+", color: "from-cosmic-cyan to-blue-500" },
+    { icon: Gamepad2, label: "LAN Qualifications", value: "5x", color: "from-purple-500 to-pink-500" },
+    { icon: Flame, label: "Excellence Score", value: "100%", color: "from-emerald-400 to-teal-500" },
   ];
 
   return (
     <section
       ref={containerRef}
-      className="relative w-full px-4 md:px-8 py-16 md:py-24 overflow-hidden"
+      className="relative w-full px-4 md:px-8 py-24 md:py-32 overflow-hidden"
       id="achievements"
     >
-      {/* Animated background orbs */}
+      {/* Smooth GPU-composited radial glow orbs */}
       <motion.div
-        className="absolute -top-40 -left-40 w-80 h-80 bg-gradient-to-br from-cosmic-cyan/20 to-purple-500/20 rounded-full blur-3xl opacity-30"
-        animate={{ y: [0, 60, 0], x: [0, -30, 0] }}
-        transition={{ duration: 15, repeat: Infinity }}
+        className="pointer-events-none absolute -top-40 -left-40 w-96 h-96 rounded-full will-change-transform transform-gpu"
+        style={{
+          background:
+            "radial-gradient(circle, hsl(190 95% 50% / 0.14) 0%, hsl(270 91% 65% / 0.06) 45%, transparent 70%)",
+        }}
+        animate={{ y: [0, 45, 0], x: [0, -25, 0] }}
+        transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
       />
       <motion.div
-        className="absolute -bottom-40 -right-40 w-96 h-96 bg-gradient-to-tl from-cosmic-magenta/20 to-cosmic-cyan/20 rounded-full blur-3xl opacity-20"
-        animate={{ y: [0, -60, 0], x: [0, 40, 0] }}
-        transition={{ duration: 20, repeat: Infinity, delay: 2 }}
+        className="pointer-events-none absolute -bottom-40 -right-40 w-[420px] h-[420px] rounded-full will-change-transform transform-gpu"
+        style={{
+          background:
+            "radial-gradient(circle, hsl(270 91% 60% / 0.12) 0%, hsl(190 95% 50% / 0.05) 45%, transparent 70%)",
+        }}
+        animate={{ y: [0, -45, 0], x: [0, 30, 0] }}
+        transition={{ duration: 20, repeat: Infinity, delay: 2, ease: "easeInOut" }}
       />
-      <motion.div
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-gradient-to-br from-cosmic-cyan/10 via-transparent to-cosmic-magenta/10 rounded-full blur-3xl opacity-20"
-        animate={{ scale: [1, 1.1, 1] }}
-        transition={{ duration: 12, repeat: Infinity }}
-      />
+
+      {/* Scroll-parallax 3D objects */}
+      <ScrollParallax3D offset={36} className="hidden lg:block absolute top-24 right-14">
+        <FloatingCube3D size={54} duration={21} color="purple" className="opacity-75" />
+      </ScrollParallax3D>
+      <ScrollParallax3D offset={-30} className="hidden lg:block absolute bottom-24 left-12">
+        <OrbitalAtom3D size={88} duration={15} className="opacity-70" />
+      </ScrollParallax3D>
 
       <div className="relative z-10 max-w-6xl mx-auto">
         {/* Header Section */}
         <motion.div
-          ref={headingRef}
           initial={{ opacity: 0, y: 30 }}
           animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.8 }}
-          className="mb-16 text-center"
+          transition={{ duration: 0.7 }}
+          className="mb-12 text-center"
         >
-          {/* Decorative badge */}
           <motion.div
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-cosmic-cyan/20 to-cosmic-magenta/20 border border-cosmic-cyan/40 mb-6"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass border border-cosmic-cyan/35 mb-6"
             whileHover={{ scale: 1.05 }}
           >
             <Sparkles className="w-4 h-4 text-cosmic-cyan animate-pulse" />
-            <span className="text-xs font-bold uppercase tracking-wider bg-gradient-to-r from-cosmic-cyan to-cosmic-magenta bg-clip-text text-transparent">
+            <span className="text-xs font-bold uppercase tracking-widest bg-gradient-to-r from-cosmic-cyan to-primary bg-clip-text text-transparent">
               Extra-Curricular Achievements
             </span>
           </motion.div>
 
-          {/* Main heading */}
-          <motion.h2
-            className="text-4xl md:text-5xl lg:text-6xl font-display font-black mb-6 leading-tight"
-            initial={{ opacity: 0, y: 20 }}
-            animate={isInView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.8, delay: 0.1 }}
-          >
-            <span className="text-white">Achievements & </span>
-            <motion.span
-              className="bg-gradient-to-r from-cosmic-cyan via-cosmic-magenta to-cosmic-cyan bg-clip-text text-transparent"
-              animate={{ backgroundPosition: ["0%", "100%"] }}
-              transition={{ duration: 3, repeat: Infinity }}
-            >
-              Excellence
-            </motion.span>
-          </motion.h2>
+          <h2 className="text-4xl md:text-5xl lg:text-6xl font-display font-black mb-5 leading-tight">
+            <span className="text-white">Achievements &amp; </span>
+            <span className="text-gradient-cosmic animate-gradient">Excellence</span>
+          </h2>
 
-          {/* Subtitle */}
-          <motion.p
-            className="text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed"
-            initial={{ opacity: 0, y: 20 }}
-            animate={isInView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.8, delay: 0.2 }}
-          >
-            Demonstrating expertise across hackathons, competitive programming, esports, and balanced excellence in multiple domains
-          </motion.p>
+          <p className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
+            Demonstrating expertise across hackathons, competitive programming, esports, and holistic excellence across domains.
+          </p>
         </motion.div>
+
+        {/* Interactive Filter & Expand Bar */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 max-w-4xl mx-auto mb-10 glass-strong rounded-2xl p-2.5 border border-white/10">
+          <div className="flex flex-wrap justify-center gap-1.5">
+            {filters.map((filter) => {
+              const isSelected = selectedFilter === filter;
+              return (
+                <button
+                  key={filter}
+                  type="button"
+                  onClick={() => setSelectedFilter(filter)}
+                  className={`relative px-4 py-2 rounded-xl text-xs font-semibold transition-colors duration-300 ${
+                    isSelected ? "text-white" : "text-muted-foreground hover:text-white"
+                  }`}
+                >
+                  {isSelected && (
+                    <motion.span
+                      layoutId="achievementsFilterPill"
+                      transition={{ type: "spring", stiffness: 320, damping: 28 }}
+                      className="absolute inset-0 rounded-xl bg-gradient-to-r from-cosmic-cyan/80 to-primary/80 shadow-[0_0_18px_rgba(34,211,238,0.3)]"
+                    />
+                  )}
+                  <span className="relative z-10">{filter}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() =>
+              setExpandedTitles(
+                allExpanded ? [] : achievements.map((a) => a.title)
+              )
+            }
+            className="px-3.5 py-2 rounded-xl text-xs font-semibold glass border border-cosmic-cyan/30 text-cosmic-cyan hover:bg-cosmic-cyan/10 transition-smooth whitespace-nowrap"
+          >
+            {allExpanded ? "Collapse All" : "Expand All"}
+          </button>
+        </div>
 
         {/* Achievement Cards Grid */}
-        <motion.div
-          className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 mb-16"
-          initial={{ opacity: 0 }}
-          animate={isInView ? { opacity: 1 } : {}}
-          transition={{ duration: 0.5, delay: 0.3 }}
-        >
-          {achievements.map((achievement, index) => (
-            <AchievementCard key={index} achievement={achievement} index={index} />
-          ))}
+        <motion.div layout className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 mb-16">
+          <AnimatePresence mode="popLayout">
+            {filteredAchievements.map((achievement, index) => (
+              <AchievementCard
+                key={achievement.title}
+                achievement={achievement}
+                index={index}
+                isExpanded={expandedTitles.includes(achievement.title)}
+                onToggle={() => toggleCard(achievement.title)}
+                isInView={isInView}
+              />
+            ))}
+          </AnimatePresence>
         </motion.div>
 
-        {/* Enhanced Stats Section */}
-        <motion.div
-          className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 mb-16"
-          initial={{ opacity: 0, y: 30 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.8, delay: 0.5 }}
-        >
+        {/* Dark Obsidian 3D Stat Cards */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 mb-14">
           {stats.map((stat, index) => {
             const Icon = stat.icon;
             return (
-              <motion.div
-                key={index}
-                className={`relative overflow-hidden rounded-2xl bg-gradient-to-br ${stat.color} p-6 
-                border border-white/20 backdrop-blur-xl group cursor-default`}
-                whileHover={{
-                  scale: 1.05,
-                  boxShadow: "0 20px 40px rgba(0,0,0,0.3)",
-                }}
-                transition={{ duration: 0.3 }}
-              >
-                {/* Animated background */}
-                <motion.div
-                  className="absolute inset-0 opacity-0 group-hover:opacity-10 transition-opacity duration-300"
-                  style={{
-                    background: "radial-gradient(circle, white 0%, transparent 100%)",
-                  }}
-                />
-
-                <div className="relative z-10 flex flex-col items-start h-full">
-                  {/* Icon */}
-                  <motion.div
-                    className="mb-4 p-3 rounded-xl bg-white/10 border border-white/20"
-                    animate={{ y: [0, -5, 0] }}
-                    transition={{ duration: 3, repeat: Infinity, delay: index * 0.2 }}
-                  >
-                    <Icon className="w-6 h-6 text-white" />
-                  </motion.div>
-
-                  {/* Value and Label */}
-                  <div className="mt-auto">
-                    <motion.div
-                      className="text-2xl md:text-3xl font-display font-black text-white"
-                      initial={{ scale: 0 }}
-                      animate={isInView ? { scale: 1 } : {}}
-                      transition={{
-                        type: "spring",
-                        stiffness: 100,
-                        damping: 10,
-                        delay: 0.5 + index * 0.1,
-                      }}
+              <div key={stat.label} className="group h-full">
+                <Tilt3DCard maxTilt={9} glareOpacity={0.14} className="rounded-2xl">
+                  <div className="relative h-full overflow-hidden rounded-2xl bg-[#070512]/90 p-6 border border-white/10 group-hover:border-cosmic-cyan/45 transition-smooth flex flex-col">
+                    <div
+                      className={`w-11 h-11 rounded-xl bg-gradient-to-br ${stat.color} flex items-center justify-center text-white mb-4 shadow-lg`}
+                    >
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div
+                      className={`text-2xl md:text-3xl font-display font-black bg-gradient-to-r ${stat.color} bg-clip-text text-transparent`}
                     >
                       {stat.value}
-                    </motion.div>
-                    <p className="text-xs md:text-sm font-semibold text-white/80 mt-1">
+                    </div>
+                    <p className="text-xs md:text-sm font-medium text-muted-foreground mt-1">
                       {stat.label}
                     </p>
                   </div>
-                </div>
-
-                {/* Corner accent */}
-                <div className="absolute top-0 right-0 w-24 h-24 bg-white/10 blur-2xl -z-0 opacity-50" />
-              </motion.div>
+                </Tilt3DCard>
+              </div>
             );
           })}
-        </motion.div>
+        </div>
 
         {/* Key Insight Section */}
-        <motion.div
-          className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-cosmic-cyan/10 via-cosmic-magenta/10 to-cosmic-cyan/10
-          border border-cosmic-cyan/30 backdrop-blur-xl p-8 md:p-12"
-          initial={{ opacity: 0, y: 30 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.8, delay: 0.6 }}
-          whileHover={{
-            borderColor: "rgb(0, 255, 255)",
-            boxShadow: "0 20px 50px rgba(0, 255, 255, 0.15)",
-          }}
-        >
-          {/* Animated background orbs */}
-          <motion.div
-            className="absolute -top-32 -right-32 w-64 h-64 bg-gradient-to-br from-cosmic-cyan/20 to-cosmic-magenta/20 rounded-full blur-3xl"
-            animate={{ scale: [1, 1.2, 1], opacity: [0.3, 0.5, 0.3] }}
-            transition={{ duration: 8, repeat: Infinity }}
-          />
-
-          <div className="relative z-10 flex items-start gap-4">
+        <div className="group">
+          <Tilt3DCard maxTilt={3} glareOpacity={0.07} className="rounded-3xl">
             <motion.div
-              className="flex-shrink-0 pt-1"
-              animate={{ rotate: [0, 10, -5, 0], scale: [1, 1.1, 1] }}
-              transition={{ duration: 4, repeat: Infinity }}
+              className="relative rounded-3xl overflow-hidden bg-[#070512]/90 border border-cosmic-cyan/30 backdrop-blur-xl p-8 md:p-11 group-hover:border-cosmic-cyan/55 transition-smooth"
+              initial={{ opacity: 0, y: 24 }}
+              animate={isInView ? { opacity: 1, y: 0 } : {}}
+              transition={{ duration: 0.7, delay: 0.3 }}
             >
-              <Star className="w-8 h-8 text-cosmic-cyan drop-shadow-lg" />
-            </motion.div>
-            <div className="flex-1">
-              <h3 className="text-2xl md:text-3xl font-display font-bold mb-3 text-white">
-                A Well-Rounded Developer
-              </h3>
-              <p className="text-base text-foreground/80 leading-relaxed">
-                Excellence isn't confined to a single domain. Through hackathons, competitive programming, esports, and continuous learning, I've developed a versatile skillset that bridges technical depth with strategic thinking, teamwork, and creative problem-solving. This diverse experience enables me to approach challenges from multiple angles and adapt quickly to new domains.
-              </p>
+              <div className="relative z-10 flex items-start gap-4">
+                <motion.div
+                  className="flex-shrink-0 pt-1"
+                  animate={{ rotate: [0, 8, -6, 0], scale: [1, 1.08, 1] }}
+                  transition={{ duration: 4, repeat: Infinity }}
+                >
+                  <Star className="w-8 h-8 text-cosmic-cyan" />
+                </motion.div>
+                <div className="flex-1">
+                  <h3 className="text-2xl md:text-3xl font-display font-bold mb-3 text-white">
+                    A Well-Rounded Developer
+                  </h3>
+                  <p className="text-base text-muted-foreground leading-relaxed">
+                    Excellence isn't confined to a single domain. Through hackathons, competitive programming, esports, and continuous learning, I've developed a versatile skillset that bridges technical depth with strategic thinking, teamwork, and creative problem-solving.
+                  </p>
 
-              {/* Divider */}
-              <motion.div
-                className="h-px bg-gradient-to-r from-cosmic-cyan/50 to-cosmic-magenta/50 my-6"
-                initial={{ scaleX: 0 }}
-                animate={isInView ? { scaleX: 1 } : {}}
-                transition={{ duration: 1, delay: 0.8 }}
-              />
+                  <div className="h-px bg-gradient-to-r from-cosmic-cyan/40 via-primary/40 to-transparent my-6" />
 
-              {/* Key metrics */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {[
-                  { label: "Domains", value: "4+" },
-                  { label: "Challenges", value: "50+" },
-                  { label: "Team Projects", value: "15+" },
-                  { label: "Growth Rate", value: "Continuous" },
-                ].map((metric, idx) => (
-                  <motion.div
-                    key={idx}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={isInView ? { opacity: 1, y: 0 } : {}}
-                    transition={{ delay: 0.8 + idx * 0.1 }}
-                  >
-                    <p className="text-sm font-bold text-cosmic-cyan">
-                      {metric.value}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {metric.label}
-                    </p>
-                  </motion.div>
-                ))}
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    {[
+                      { label: "Domains", value: "4+" },
+                      { label: "Challenges", value: "50+" },
+                      { label: "Team Projects", value: "15+" },
+                      { label: "Growth Rate", value: "Continuous" },
+                    ].map((metric) => (
+                      <div key={metric.label}>
+                        <p className="text-sm font-bold text-cosmic-cyan">{metric.value}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">{metric.label}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
-        </motion.div>
+            </motion.div>
+          </Tilt3DCard>
+        </div>
       </div>
     </section>
   );

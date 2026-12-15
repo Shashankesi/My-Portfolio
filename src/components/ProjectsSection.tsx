@@ -1,7 +1,8 @@
-import { motion, useInView, useMotionValue, useSpring, useTransform } from "framer-motion";
-import { useRef, useState } from "react";
-import { ExternalLink, Github, ArrowUpRight, Code2, Zap, Linkedin } from "lucide-react";
+import { motion, useInView, AnimatePresence } from "framer-motion";
+import { useMemo, useRef, useState } from "react";
+import { ExternalLink, Github, Code2, Zap, Linkedin, Search, X } from "lucide-react";
 import { Button } from "./ui/button";
+import { FloatingCube3D, ScrollParallax3D, Tilt3DCard } from "./Cosmic3D";
 
 // Import project images
 import skinCareImg from "../project-image/skin-Care.png";
@@ -17,6 +18,7 @@ import dataDashboardImg from "../project-image/Data Dashboard.png";
 import chaiWebsiteImg from "../project-image/chai-Website.png";
 import restaurantImg from "../project-image/Restaurant.png";
 import fotogenicImg from "../project-image/Fotogenic.png";
+import civicGreenNetImg from "../project-image/Civic_Green_Net.png";
 
 interface Project {
   title: string;
@@ -32,6 +34,16 @@ interface Project {
 }
 
 const projects: Project[] = [
+  {
+    title: "Civic Green Net",
+    description: "AI-powered civic governance platform enabling geo-tagged issue reporting, live GIS mapping, and real-time municipal resolution tracking.",
+    image: civicGreenNetImg,
+    techStack: ["React", "AI", "GIS Maps", "Real-Time"],
+    liveUrl: "https://civicgreennet.dev",
+    gradient: "from-emerald-500/20 via-green-500/20 to-teal-500/20",
+    category: "Civic Tech",
+    rating: 4.9,
+  },
   {
     title: "Skin Care Website",
     description: "A modern e-commerce platform for skincare products with beautiful UI and seamless shopping experience.",
@@ -203,6 +215,7 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
       "Dashboard": { bg: "bg-gradient-to-r from-indigo-400 to-indigo-500", border: "border-indigo-600", text: "text-indigo-950 font-black" },
       "Portfolio": { bg: "bg-gradient-to-r from-teal-400 to-teal-500", border: "border-teal-600", text: "text-teal-950 font-black" },
       "Booking": { bg: "bg-gradient-to-r from-violet-400 to-violet-500", border: "border-violet-600", text: "text-violet-950 font-black" },
+      "Civic Tech": { bg: "bg-gradient-to-r from-emerald-400 to-green-500", border: "border-emerald-600", text: "text-emerald-950 font-black" },
     };
     return categoryMap[category || ""] || { bg: "bg-gradient-to-r from-gray-400 to-gray-500", border: "border-gray-600", text: "text-gray-950 font-black" };
   };
@@ -212,19 +225,20 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
   return (
     <motion.div
       ref={ref}
-      initial={{ opacity: 0, y: 50 }}
+      initial={{ opacity: 0, y: 36 }}
       animate={isInView ? { opacity: 1, y: 0 } : {}}
       transition={{ 
-        duration: 0.5, 
-        delay: index * 0.08,
-        ease: "easeOut"
+        duration: 0.55, 
+        delay: Math.min(index * 0.06, 0.36),
+        ease: [0.22, 1, 0.36, 1]
       }}
       className="group h-full"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      {/* Card Container */}
-      <div className="relative h-full rounded-2xl overflow-hidden bg-slate-900/50 border border-white/10 backdrop-blur-md transition-all duration-300 group-hover:border-white/20 group-hover:shadow-2xl">
+      <Tilt3DCard maxTilt={7} glareOpacity={0.14} className="rounded-2xl">
+        {/* Card Container */}
+        <div className="relative h-full rounded-2xl overflow-hidden bg-[#070512]/85 border border-white/10 backdrop-blur-md transition-smooth group-hover:border-cosmic-cyan/45 group-hover:shadow-[0_24px_55px_-15px_rgba(34,211,238,0.24)]">
         
         {/* Image Container */}
         <div className="relative h-48 md:h-56 overflow-hidden bg-gradient-to-b from-white/5 to-white/0">
@@ -232,14 +246,15 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
           <img
             src={project.image}
             alt={project.title}
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+            loading="lazy"
+            className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
           />
           
           {/* Overlay */}
           <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-transparent group-hover:from-slate-900/80 transition-all duration-300" />
 
           {/* Badges - Top Right */}
-          <div className="absolute top-4 right-4 flex items-center gap-2 z-20">
+          <div className="absolute top-4 right-4 flex items-center gap-2 z-20" style={{ transform: "translateZ(20px)" }}>
             {project.rating && (
               <div className="flex items-center gap-1 px-4 py-2 rounded-full bg-gradient-to-r from-amber-400 to-amber-300 shadow-lg shadow-amber-500/60 border-2 border-amber-200">
                 <span className="text-xs font-black text-amber-950">⭐ {project.rating}</span>
@@ -249,7 +264,7 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
 
           {/* Category Badge - Top Left - HIGHLY VISIBLE */}
           {project.category && (
-            <div className={`absolute top-4 left-4 z-20 px-4 py-2 rounded-full border-2 shadow-lg ${categoryStyles.bg} ${categoryStyles.border}`}>
+            <div className={`absolute top-4 left-4 z-20 px-4 py-2 rounded-full border-2 shadow-lg ${categoryStyles.bg} ${categoryStyles.border}`} style={{ transform: "translateZ(20px)" }}>
               <span className={`text-xs font-black uppercase tracking-widest ${categoryStyles.text}`}>{project.category}</span>
             </div>
           )}
@@ -287,7 +302,7 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
           </div>
 
           {/* Action Buttons */}
-          <div className="flex gap-2 mt-auto">
+          <div className="flex gap-2 mt-auto relative z-20">
             {project.liveUrl && (
               <a
                 href={project.liveUrl}
@@ -328,7 +343,8 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
 
         {/* Gradient Overlay on Hover */}
         <div className={`absolute inset-0 bg-gradient-to-br ${project.gradient} opacity-0 group-hover:opacity-5 pointer-events-none transition-opacity duration-300 rounded-2xl`} />
-      </div>
+        </div>
+      </Tilt3DCard>
     </motion.div>
   );
 };
@@ -336,44 +352,65 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
 export const ProjectsSection = () => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-100px" });
+  const [selectedCategory, setSelectedCategory] = useState<string>("All");
+  const [searchQuery, setSearchQuery] = useState<string>("");
 
-  // Animation variants
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: { staggerChildren: 0.15, delayChildren: 0.2 },
-    },
-  };
+  const categories = useMemo(
+    () => ["All", ...Array.from(new Set(projects.map((p) => p.category).filter(Boolean) as string[]))],
+    []
+  );
+
+  const filteredProjects = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return projects.filter((project) => {
+      const matchesCategory = selectedCategory === "All" || project.category === selectedCategory;
+      if (!matchesCategory) return false;
+      if (!query) return true;
+      return (
+        project.title.toLowerCase().includes(query) ||
+        project.description.toLowerCase().includes(query) ||
+        (project.category?.toLowerCase().includes(query) ?? false) ||
+        project.techStack.some((t) => t.toLowerCase().includes(query))
+      );
+    });
+  }, [selectedCategory, searchQuery]);
 
   return (
-    <section id="projects" className="relative py-40 md:py-48 overflow-hidden" ref={ref}>
-      {/* Enhanced Background elements with Multiple Layers */}
+    <section id="projects" className="relative py-28 md:py-36 overflow-hidden" ref={ref}>
+      {/* Smooth GPU-composited radial glow orbs */}
       <motion.div 
-        className="absolute -top-40 -right-40 w-[900px] h-[900px] bg-gradient-to-br from-cosmic-cyan/30 to-primary/20 rounded-full blur-[200px] will-change-transform"
+        className="pointer-events-none absolute -top-40 -right-40 w-[850px] h-[850px] rounded-full will-change-transform transform-gpu"
+        style={{
+          background: "radial-gradient(circle, hsl(190 95% 50% / 0.16) 0%, hsl(270 91% 65% / 0.08) 40%, transparent 70%)",
+        }}
         animate={{ 
-          y: [0, 100, 0], 
-          x: [0, 50, 0],
-          scale: [1, 1.1, 1]
+          y: [0, 60, 0], 
+          x: [0, 30, 0],
+          scale: [1, 1.08, 1]
         }}
         transition={{ duration: 25, repeat: Infinity, ease: "easeInOut", repeatType: "loop" }}
       />
       <motion.div 
-        className="absolute -bottom-40 -left-40 w-[800px] h-[800px] bg-gradient-to-tl from-primary/30 to-cosmic-magenta/20 rounded-full blur-[200px] will-change-transform"
+        className="pointer-events-none absolute -bottom-40 -left-40 w-[780px] h-[780px] rounded-full will-change-transform transform-gpu"
+        style={{
+          background: "radial-gradient(circle, hsl(270 91% 65% / 0.16) 0%, hsl(270 91% 60% / 0.08) 40%, transparent 70%)",
+        }}
         animate={{ 
-          y: [0, -100, 0], 
-          x: [0, -50, 0],
-          scale: [1, 1.15, 1]
+          y: [0, -60, 0], 
+          x: [0, -30, 0],
+          scale: [1, 1.1, 1]
         }}
         transition={{ duration: 30, repeat: Infinity, ease: "easeInOut", delay: 3, repeatType: "loop" }}
       />
       <motion.div 
-        className="absolute top-1/3 left-1/4 w-[600px] h-[600px] bg-gradient-to-br from-purple-500/20 to-transparent rounded-full blur-[200px] will-change-transform"
-        animate={{ 
-          rotate: [0, 360],
-          scale: [0.8, 1.2, 0.8]
+        className="pointer-events-none absolute top-1/3 left-1/4 w-[600px] h-[600px] rounded-full will-change-transform transform-gpu"
+        style={{
+          background: "radial-gradient(circle, hsl(270 91% 65% / 0.1) 0%, transparent 65%)",
         }}
-        transition={{ duration: 40, repeat: Infinity, ease: "linear", repeatType: "loop" }}
+        animate={{ 
+          scale: [0.9, 1.12, 0.9]
+        }}
+        transition={{ duration: 24, repeat: Infinity, ease: "easeInOut", repeatType: "loop" }}
       />
 
       {/* Floating particles */}
@@ -401,6 +438,14 @@ export const ProjectsSection = () => {
         }}
         transition={{ duration: 7, repeat: Infinity, delay: 2, repeatType: "loop" }}
       />
+
+      {/* Floating 3D Geometric Cubes with scroll parallax */}
+      <ScrollParallax3D offset={36} className="hidden lg:block absolute top-24 left-12">
+        <FloatingCube3D size={58} duration={21} color="cyan" className="opacity-75" />
+      </ScrollParallax3D>
+      <ScrollParallax3D offset={-32} className="hidden lg:block absolute bottom-28 right-12">
+        <FloatingCube3D size={48} duration={18} color="purple" className="opacity-75" />
+      </ScrollParallax3D>
 
       <div className="container mx-auto px-6 relative z-10">
         {/* Enhanced Header Section */}
@@ -511,17 +556,102 @@ export const ProjectsSection = () => {
           </motion.div>
         </motion.div>
 
-        {/* Optimized Grid Layout */}
-        <motion.div 
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 mb-20"
-          variants={containerVariants}
-          initial="hidden"
-          animate={isInView ? "visible" : "hidden"}
+        {/* Dynamic Search & Category Filters */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={isInView ? { opacity: 1, y: 0 } : {}}
+          transition={{ duration: 0.55, delay: 0.3 }}
+          className="mb-12 space-y-5"
         >
-          {projects.map((project, index) => (
-            <ProjectCard key={project.title} project={project} index={index} />
-          ))}
+          {/* Search Input */}
+          <div className="max-w-md mx-auto relative">
+            <Search className="w-4 h-4 text-muted-foreground absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search projects by name, tech, or category..."
+              aria-label="Search projects"
+              className="w-full pl-11 pr-10 py-3 rounded-xl glass text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:border-cosmic-cyan/50 focus:shadow-[0_0_24px_rgba(34,211,238,0.16)] transition-smooth"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear search"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
+          {/* Category Filter Pills */}
+          <div className="flex flex-wrap justify-center gap-2">
+            {categories.map((cat) => {
+              const isSelected = selectedCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`relative px-4 py-2 rounded-full text-xs md:text-sm font-semibold transition-colors duration-300 ${
+                    isSelected
+                      ? "text-white"
+                      : "glass text-muted-foreground hover:text-white border-white/10"
+                  }`}
+                >
+                  {isSelected && (
+                    <motion.span
+                      layoutId="projectFilterPill"
+                      transition={{ type: "spring", stiffness: 320, damping: 28 }}
+                      className="absolute inset-0 rounded-full bg-gradient-to-r from-cosmic-cyan to-primary shadow-[0_0_20px_rgba(34,211,238,0.35)]"
+                    />
+                  )}
+                  <span className="relative z-10">{cat}</span>
+                </button>
+              );
+            })}
+          </div>
         </motion.div>
+
+        {/* Optimized Grid Layout */}
+        {filteredProjects.length > 0 ? (
+          <motion.div
+            layout
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 mb-20"
+          >
+            <AnimatePresence mode="popLayout">
+              {filteredProjects.map((project, index) => (
+                <motion.div
+                  key={project.title}
+                  layout
+                  initial={{ opacity: 0, scale: 0.94 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.94 }}
+                  transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                  className="h-full"
+                >
+                  <ProjectCard project={project} index={index} />
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </motion.div>
+        ) : (
+          <div className="text-center py-16 mb-16 glass rounded-2xl max-w-lg mx-auto">
+            <p className="text-white/80 font-medium mb-3">No projects match "{searchQuery}"</p>
+            <Button
+              variant="glass"
+              size="sm"
+              onClick={() => {
+                setSelectedCategory("All");
+                setSearchQuery("");
+              }}
+            >
+              Reset Filters
+            </Button>
+          </div>
+        )}
 
         {/* Call to Action Section */}
         <motion.div

@@ -5,6 +5,7 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import { FloatingCube3D, Tilt3DCard } from "./Cosmic3D";
 
 const socialLinks = [
   { icon: Github, href: "https://github.com/Shashankesi", label: "GitHub" },
@@ -73,32 +74,34 @@ export const ContactSection = () => {
         transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
       />
 
-      {/* Additional glowing orbs */}
+      {/* Smooth GPU-composited glowing orbs */}
       <motion.div 
-        className="absolute top-0 right-0 w-[400px] h-[400px] rounded-full blur-3xl"
+        className="pointer-events-none absolute top-0 right-0 w-[440px] h-[440px] rounded-full will-change-transform transform-gpu"
         style={{
-          background: 'radial-gradient(circle, rgba(168, 85, 247, 0.2), transparent 70%)',
+          background: "radial-gradient(circle, rgba(168, 85, 247, 0.16), transparent 70%)",
         }}
         animate={{
-          x: [0, 50, 0],
-          y: [0, -50, 0],
-          scale: [1, 1.2, 1]
+          x: [0, 35, 0],
+          y: [0, -35, 0],
+          scale: [1, 1.12, 1]
         }}
         transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
       />
 
       <motion.div 
-        className="absolute bottom-0 left-0 w-[300px] h-[300px] rounded-full blur-3xl"
+        className="pointer-events-none absolute bottom-0 left-0 w-[380px] h-[380px] rounded-full will-change-transform transform-gpu"
         style={{
-          background: 'radial-gradient(circle, rgba(79, 172, 254, 0.15), transparent 70%)',
+          background: "radial-gradient(circle, rgba(79, 172, 254, 0.14), transparent 70%)",
         }}
         animate={{
-          x: [0, -30, 0],
-          y: [0, 30, 0],
-          scale: [1, 1.15, 1]
+          x: [0, -25, 0],
+          y: [0, 25, 0],
+          scale: [1, 1.1, 1]
         }}
-        transition={{ duration: 8, repeat: Infinity, ease: "easeInOut", delay: 1 }}
+        transition={{ duration: 9, repeat: Infinity, ease: "easeInOut", delay: 1 }}
       />
+
+      <FloatingCube3D size={50} duration={20} color="mixed" className="hidden lg:block absolute top-20 left-16 opacity-50" />
 
       <div className="container mx-auto px-6 relative z-10">
         {/* Header */}
@@ -128,14 +131,15 @@ export const ContactSection = () => {
           </motion.p>
         </motion.div>
 
-        <div className="max-w-2xl mx-auto">
-          {/* Contact form */}
-          <motion.div
-            initial={{ opacity: 0, y: 40, scale: 0.95 }}
-            animate={isInView ? { opacity: 1, y: 0, scale: 1 } : {}}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="glass-strong rounded-3xl p-8 md:p-10 border border-primary/10 hover:border-primary/30 transition-all duration-300"
-          >
+        <div className="max-w-2xl mx-auto group">
+          <Tilt3DCard maxTilt={3.5} glareOpacity={0.07} className="rounded-3xl">
+            {/* Contact form */}
+            <motion.div
+              initial={{ opacity: 0, y: 40, scale: 0.95 }}
+              animate={isInView ? { opacity: 1, y: 0, scale: 1 } : {}}
+              transition={{ duration: 0.6, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="glass-strong rounded-3xl p-8 md:p-10 border border-primary/15 hover:border-primary/35 transition-smooth"
+            >
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="grid sm:grid-cols-2 gap-6">
                 <div className="space-y-2">
@@ -258,6 +262,7 @@ export const ContactSection = () => {
               </div>
             </div>
           </motion.div>
+          </Tilt3DCard>
         </div>
       </div>
     </section>
